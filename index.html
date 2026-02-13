@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบสร้างภาพนับถอยหลังอเนกประสงค์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+            background-color: #f0fdfa; /* สีพื้นหลังเว็บเขียวอ่อน */
+        }
+        #renderCanvas {
+            display: none;
+        }
+        input, select {
+            transition: all 0.2s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="max-w-4xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
+        
+        <!-- ส่วนควบคุม (Control Panel) -->
+        <div class="w-full md:w-1/2 p-6 md:p-8 bg-slate-50 border-r border-gray-100 flex flex-col justify-center">
+            <h1 class="text-2xl font-bold text-teal-800 mb-1">🛠️ ตั้งค่าข้อมูล</h1>
+            <p class="text-gray-500 text-sm mb-6">พิมพ์ข้อมูลด้านล่าง ภาพจะเปลี่ยนตามทันที</p>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อหน่วยงาน (หัวกระดาษ)</label>
+                    <input type="text" id="inputOrg" value="ประกาศจาก สกร.ระดับอำเภอนาแก" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800" oninput="generateImage()">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">หัวข้อหลัก (เช่น ชื่อโครงการ)</label>
+                    <input type="text" id="inputTitle" value="นับถอยหลังโครงการพัฒนาวิชาการ" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800 font-bold" oninput="generateImage()">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">ข้อความรอง (เช่น เตรียมตัวให้พร้อม)</label>
+                    <input type="text" id="inputSubtitle" value="เตรียมความพร้อม!" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800" oninput="generateImage()">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">📅 วันที่จัดกิจกรรม (เป้าหมาย)</label>
+                    <input type="date" id="inputDate" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-teal-700 font-bold cursor-pointer" onchange="generateImage()">
+                </div>
+
+                <div class="grid grid-cols-1 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">สถานที่ (บรรทัด 1)</label>
+                        <input type="text" id="inputLoc1" value="ณ ห้องประชุม สกร.อำเภอนาแก" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800" oninput="generateImage()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">สถานที่ (บรรทัด 2)</label>
+                        <input type="text" id="inputLoc2" value="อ.นาแก จ.นครพนม" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800" oninput="generateImage()">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ส่วนแสดงผล (Preview) -->
+        <div class="w-full md:w-1/2 p-6 bg-white flex flex-col items-center justify-center">
+            <h2 class="text-lg font-bold text-gray-600 mb-4 self-start">👁️ ตัวอย่างภาพ (Preview)</h2>
+            
+            <div class="relative w-full aspect-square bg-gray-100 rounded-lg overflow-hidden shadow-lg border border-gray-200 mb-6 group">
+                <img id="previewImage" alt="Preview" class="w-full h-full object-cover transition duration-300 group-hover:scale-105" />
+                <div id="loading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-80">
+                    <p class="text-teal-600 animate-pulse font-bold">กำลังสร้างภาพ...</p>
+                </div>
+            </div>
+
+            <button id="downloadBtn" onclick="downloadImage()" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 px-6 rounded-xl transition duration-200 shadow-lg shadow-teal-500/30 flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                ดาวน์โหลดภาพ
+            </button>
+        </div>
+    </div>
+
+    <canvas id="renderCanvas" width="1080" height="1080"></canvas>
+
+    <script>
+        // ตั้งค่าวันที่เริ่มต้น (ค่า Default พรุ่งนี้)
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 7); // Default อีก 7 วัน
+        const dateString = tomorrow.toISOString().split('T')[0];
+        document.getElementById('inputDate').value = dateString;
+
+        function calculateDaysLeft() {
+            const targetDateStr = document.getElementById('inputDate').value;
+            if (!targetDateStr) return 0;
+
+            const targetDate = new Date(targetDateStr);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            targetDate.setHours(0, 0, 0, 0); // เที่ยงคืน
+            
+            const diffTime = targetDate - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
+        }
+
+        function formatDateThai(dateStr) {
+            if (!dateStr) return "";
+            const date = new Date(dateStr);
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            // เพิ่ม 543 เพื่อเป็น พ.ศ.
+            const result = date.toLocaleDateString('th-TH', options);
+            return result; 
+        }
+
+        async function generateImage() {
+            // รับค่าจาก Input
+            const orgName = document.getElementById('inputOrg').value;
+            const mainTitle = document.getElementById('inputTitle').value;
+            const subTitle = document.getElementById('inputSubtitle').value;
+            const loc1 = document.getElementById('inputLoc1').value;
+            const loc2 = document.getElementById('inputLoc2').value;
+            const dateValue = document.getElementById('inputDate').value;
+
+            const daysLeft = calculateDaysLeft();
+            const dateTextThai = formatDateThai(dateValue);
+
+            const canvas = document.getElementById('renderCanvas');
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+
+            await document.fonts.ready;
+
+            // 1. วาดพื้นหลัง (ธีมสีเขียว-น้ำทะเล เพื่อความแตกต่าง)
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, '#0f766e'); // Teal เข้ม (ด้านบน)
+            gradient.addColorStop(1, '#06b6d4'); // Cyan สว่าง (ด้านล่าง)
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // ลวดลายพื้นหลัง (Geometric Patterns)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+            // วาดสี่เหลี่ยมเอียงๆ
+            ctx.save();
+            ctx.translate(width/2, height/2);
+            ctx.rotate(45 * Math.PI / 180);
+            ctx.fillRect(-400, -400, 800, 800);
+            ctx.restore();
+            
+            // วงกลมประดับ
+            ctx.beginPath(); ctx.arc(100, 100, 200, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(width-100, height-50, 250, 0, Math.PI * 2); ctx.fill();
+
+            // 2. แถบประกาศ (Header)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.roundRect((width - 850) / 2, 50, 850, 80, 40);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.font = '400 38px Kanit';
+            ctx.shadowColor = 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = 4;
+            // ใส่ไอคอนลำโพงแบบ Text
+            ctx.fillText(orgName || 'ประกาศจากหน่วยงาน', width / 2, 102);
+
+            // 3. หัวข้อโครงการ (Title)
+            ctx.shadowColor = 'rgba(0,0,0,0.4)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 5;
+
+            ctx.font = '600 50px Kanit';
+            ctx.fillStyle = '#ccfbf1'; // สีเขียวอ่อนมาก
+            ctx.fillText(subTitle, width / 2, 230);
+
+            // ปรับขนาดฟอนต์ตามความยาวข้อความ
+            let titleFontSize = 70;
+            if (mainTitle.length > 25) titleFontSize = 55;
+            ctx.font = `800 ${titleFontSize}px Kanit`;
+            ctx.fillStyle = '#fde047'; // สีเหลืองทอง
+            ctx.fillText(mainTitle, width / 2, 320);
+
+            // 4. กล่องนับถอยหลัง (Countdown Box)
+            ctx.shadowColor = 'transparent';
+            ctx.shadowOffsetY = 0;
+            
+            const boxWidth = 500;
+            const boxHeight = 350;
+            const boxX = (width - boxWidth) / 2;
+            const boxY = 380;
+            
+            // พื้นหลังกล่อง
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.beginPath();
+            ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 30);
+            ctx.fill();
+
+            // ข้อความในกล่อง
+            ctx.fillStyle = '#115e59'; // สีเขียวเข้ม
+            ctx.font = '600 45px Kanit';
+            ctx.fillText('เหลือเวลาอีก', width / 2, 460);
+
+            if (daysLeft > 0) {
+                ctx.font = '800 180px Kanit';
+                ctx.fillStyle = '#dc2626'; // สีแดงสด
+                ctx.fillText(daysLeft, width / 2, 620);
+                
+                ctx.font = '600 60px Kanit';
+                ctx.fillStyle = '#115e59';
+                ctx.fillText('วัน', width / 2, 690);
+            } else if (daysLeft === 0) {
+                ctx.font = '800 100px Kanit';
+                ctx.fillStyle = '#dc2626';
+                ctx.fillText('วันนี้!', width / 2, 600);
+            } else {
+                ctx.font = '800 80px Kanit';
+                ctx.fillStyle = '#6b7280';
+                ctx.fillText('สิ้นสุดแล้ว', width / 2, 600);
+            }
+
+            // 5. ส่วนล่าง (วันที่และสถานที่)
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.shadowBlur = 8;
+            
+            // วันที่
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '600 55px Kanit';
+            ctx.fillText(dateTextThai, width / 2, 850);
+
+            // สถานที่
+            ctx.font = '400 40px Kanit';
+            ctx.fillStyle = '#e0f2fe'; // สีฟ้าอ่อน
+            ctx.fillText(loc1, width / 2, 920);
+            ctx.font = '300 35px Kanit';
+            ctx.fillText(loc2, width / 2, 980);
+
+            // อัปเดตภาพ Preview
+            const dataUrl = canvas.toDataURL('image/png');
+            document.getElementById('previewImage').src = dataUrl;
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function downloadImage() {
+            const canvas = document.getElementById('renderCanvas');
+            const dataUrl = canvas.toDataURL('image/png');
+            const mainTitle = document.getElementById('inputTitle').value;
+            
+            const link = document.createElement('a');
+            link.download = `countdown-${mainTitle}.png`;
+            link.href = dataUrl;
+            link.click();
+        }
+
+        // เริ่มต้น
+        window.onload = generateImage;
+
+    </script>
+</body>
+</html>
